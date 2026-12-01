@@ -18,3 +18,4 @@ Known gaps and ideas, with why they are not done.
 | Cheaper polls behind a deep blocked group | A poll steps over every row queued behind a failed head (15 ms at 100,000 rows, see `mix bench`). An index-only pre-selection of ids, or a per-group "blocked" marker, could avoid it. Pathological case, documented in the operations guide |
 | GitHub remote, first Hex release | Waiting for the owner's go-ahead |
 | elixir-scaffold GitHub path | The scaffold skill is GitLab-only; this repo's GitHub Actions file was written by hand |
+| Upgrade to `ecto` / `ecto_sql` 3.15 | Held on 2026-12-01: with `ecto_sqlite3` 0.26.0, `Repo.all` on a join query raises `FunctionClauseError` on SQLite (the adapter matches `JoinExpr.on` as a `QueryExpr`; 3.15 makes it a `BooleanExpr`). The test suite stays green because Outboxer runs no joins. Retry once an `ecto_sqlite3` release handles it |
