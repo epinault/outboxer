@@ -38,6 +38,14 @@ mix docs
 
 Run `mix precommit` before every commit. Building brod needs `cmake`.
 
+### Dependency cooldown
+
+`mix.exs` sets `hex: [cooldown: "7d"]` (needs Hex >= 2.6.0, `mix local.hex --force`): when resolving
+dependencies (`mix deps.get` for a dep not in `mix.lock`, `mix deps.update`), Hex ignores releases
+published less than 7 days ago. Installing from the existing `mix.lock` is unaffected, and the cooldown
+is lifted for a locked release with a security advisory. It only affects this repo's own resolution, not
+users of the package. For an urgent fix, bypass it for one package: `HEX_COOLDOWN=0d mix deps.update <pkg>`.
+
 ## Architecture
 
 ```text
