@@ -13,6 +13,7 @@ defmodule Outboxer.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       aliases: aliases(),
+      hex: hex(),
 
       # Hex
       description:
@@ -80,6 +81,12 @@ defmodule Outboxer.MixProject do
         "test"
       ]
     ]
+  end
+
+  # Supply-chain hardening: dependency resolution ignores Hex releases younger
+  # than 7 days. Needs Hex >= 2.6.0. See "Dependency cooldown" in AGENTS.md.
+  defp hex do
+    [cooldown: "7d"]
   end
 
   defp package do

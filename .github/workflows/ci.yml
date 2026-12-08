@@ -57,6 +57,10 @@ jobs:
           key: mix-${{ matrix.elixir }}-${{ matrix.otp }}-${{ hashFiles('mix.lock') }}
           restore-keys: mix-${{ matrix.elixir }}-${{ matrix.otp }}-
 
+      # Hex >= 2.6.0 is needed for the dependency cooldown in mix.exs; older
+      # versions silently ignore it.
+      - run: mix local.hex --force
+
       - run: mix deps.get
 
       - name: Compile (warnings as errors)
