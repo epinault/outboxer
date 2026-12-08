@@ -70,6 +70,16 @@ jobs:
         if: matrix.lint
         run: mix credo --strict
 
+      # Fails on dependencies with a known security advisory (mix_audit and Hex)
+      # or that are retired on Hex.
+      - name: Audit dependencies
+        if: matrix.lint
+        run: mix deps.audit
+
+      - name: Audit Hex packages
+        if: matrix.lint
+        run: mix hex.audit
+
       # SQLite and Postgres, relays against fake clients. The integration
       # tests (real Kafka and SQS) are run locally with `mix test.integration`.
       - name: Test
