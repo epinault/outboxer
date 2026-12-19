@@ -26,3 +26,17 @@ What went wrong, and what it taught:
   builds, not the relay. See `constraints.md`.
 - Rough throughput on a laptop (Postgres in Docker): ~3,300 single-message transactions/s
   published with 8 writers; ~39,000 messages/s relayed with 4 partitions and a no-op relay.
+- **Flaky `DeliveryTest` "a failing message blocks its group but not the others"** (one CI failure,
+  Elixir 1.20.4 / OTP 29.0, seed 60320, Postgres). `list_pending` returned all five messages with
+  `attempts: 0` more than 200 ms after the three deliveries (the test's `refute_receive` is a
+  200 ms wait). Investigation: not reproduced (no Postgres was available where this was looked at,
+  and SQLite does not show it), so the cause is inferred from the code, not measured.
+  `Sink` reports a delivery from inside `relay.deliver`, in the open batch transaction; `settle`
+  (ack, then the failure update) and the commit follow. Two paths could leave the table unchanged
+  after the batch was delivered: (1) an exception in `settle` rolls the batch back, but
+  `Worker.run/3` retries on the next poll (20 ms), which redelivers 2/4/5 and would have tripped
+  the `refute_receive`; it did not, so this path is ruled out; (2) the ack/fail statements or the
+  commit were delayed, e.g. by CPU starvation or fsync on a loaded runner with `max_cases: 8`.
+  Only (2) fits the failure, and no code path exists that neither commits nor redelivers. The test
+  now waits with `eventually/2` (5 s bound). If it still fails there, treat it as a real stall and
+  add telemetry timing around `Dispatcher.settle/4` and the commit.

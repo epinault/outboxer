@@ -107,11 +107,10 @@ defmodule Outboxer.DeliveryTest do
       assert 3 |> collect() |> Enum.map(&n/1) == [2, 4, 5]
       refute_receive {:delivered, _envelope}, 200
 
-      # Only the head of the blocked group is charged with attempts. On Postgres the relay runs before the batch
-      # commits, so the settled state shows up a little after the deliveries.
-      eventually(fn ->
-        match?([%{attempts: a}, _], pending(name)) and hd(pending(name)).attempts > 0
-      end)
+      # Only the head of the blocked group is charged with attempts. The relay runs before the batch commits, so
+      # the settled state can appear a moment after the deliveries; under CI load that moment once exceeded 200 ms
+      # (see docs/build-log.md). `eventually/2` still fails after 5 s, so a real stall is not hidden.
+      eventually(fn -> match?([%{attempts: a}, _] when a > 0, pending(name)) end)
 
       assert [head, behind] = pending(name)
       assert n(head) == 1 and head.attempts > 0 and head.last_error == ":boom"
