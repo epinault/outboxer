@@ -107,8 +107,13 @@ defmodule Outboxer.DeliveryTest do
       assert 3 |> collect() |> Enum.map(&n/1) == [2, 4, 5]
       refute_receive {:delivered, _envelope}, 200
 
-      # Only the head of the blocked group is charged with attempts.
-      assert [head, behind] = Outboxer.list_pending(:events, name: name)
+      # Only the head of the blocked group is charged with attempts. On Postgres the relay runs before the batch
+      # commits, so the settled state shows up a little after the deliveries.
+      eventually(fn ->
+        match?([%{attempts: a}, _], pending(name)) and hd(pending(name)).attempts > 0
+      end)
+
+      assert [head, behind] = pending(name)
       assert n(head) == 1 and head.attempts > 0 and head.last_error == ":boom"
       assert n(behind) == 3 and behind.attempts == 0
 
@@ -223,10 +228,9 @@ defmodule Outboxer.DeliveryTest do
         assert_receive {:attempted, 1}
       end)
 
-      assert [%{attempts: attempts, last_error: "kaboom"}] =
-               Outboxer.list_pending(:events, name: name)
-
-      assert attempts > 0
+      eventually(fn ->
+        match?([%{attempts: a, last_error: "kaboom"}] when a > 0, pending(name))
+      end)
     end
   end
 
