@@ -108,8 +108,8 @@ defmodule Outboxer.DeliveryTest do
       refute_receive {:delivered, _envelope}, 200
 
       # Only the head of the blocked group is charged with attempts. The relay runs before the batch commits, so
-      # the settled state can appear a moment after the deliveries; under CI load that moment once exceeded 200 ms
-      # (see docs/build-log.md). `eventually/2` still fails after 5 s, so a real stall is not hidden.
+      # the settled state can appear a moment after the deliveries. In CI it once took more than 200 ms, for a
+      # reason not yet confirmed (see docs/build-log.md). A stall shorter than the 5 s timeout passes unnoticed.
       eventually(fn -> match?([%{attempts: a}, _] when a > 0, pending(name)) end)
 
       assert [head, behind] = pending(name)
