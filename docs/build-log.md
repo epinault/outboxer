@@ -47,7 +47,8 @@ What went wrong, and what it taught:
   in the failed run's log should help tell them from (1). The log has not been checked.
 
   The test now waits with `eventually/2` (5 s bound), so a stall of 200 ms to 5 s passes unnoticed; a
-  rollback followed by redelivery should still fail the later `collect(2) == [1, 3]`. Still to do, on
+  rollback followed by redelivery should still fail the later `collect(2) == [1, 3]`. The maintainer
+  accepted that risk and the unconfirmed cause rather than hold the change for a measurement. Still to do, on
   Postgres 17 with constrained CPU: `mix test test/outboxer/delivery_test.exs:95 --seed 60320`, then
   the same with `--repeat-until-failure 500`, timing delivery to commit.
 
